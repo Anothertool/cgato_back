@@ -12,6 +12,7 @@ from .models import LensOrder
 
 class LensOrderOutputSerializer(serializers.ModelSerializer):
     patient = PatientOutputSerializer(read_only=True)
+    is_surgery = serializers.SerializerMethodField()
     eye_label = serializers.CharField(source='get_eye_display', read_only=True)
     laboratory_label = serializers.CharField(source='get_laboratory_display', read_only=True)
     lens_type_label = serializers.CharField(source='get_lens_type_display', read_only=True)
@@ -19,10 +20,13 @@ class LensOrderOutputSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source='get_status_display', read_only=True)
     delivery_type_label = serializers.CharField(source='get_delivery_type_display', read_only=True)
 
+    def get_is_surgery(self, instance):
+        return instance.lens_type == LensTypeChoices.LIO
+
     class Meta:
         model = LensOrder
         fields = [
-            'id', 'patient', 'surgery_id', 'eye', 'laboratory', 'lens_type', 'right_eye_parameters',
+            'id', 'patient', 'surgery_id', 'is_surgery', 'eye', 'laboratory', 'lens_type', 'right_eye_parameters',
             'left_eye_parameters', 'format', 'status', 'delivery_type', 'appointment_date',
             'notes', 'ordered_at', 'received_at', 'notified_at', 'delivered_at',
             'created_at', 'updated_at', 'deleted_at', 'deleted_by',

@@ -3,6 +3,8 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
 from cash.models import CashEntry
+from orders.choices import LensTypeChoices, StatusChoices
+from orders.models import LensOrder
 from patients.models import Patient
 from patients.serializers import PatientInputSerializer, PatientOutputSerializer
 from .choices import BudgetStatusChoices
@@ -162,6 +164,8 @@ class SurgeryInputSerializer(serializers.ModelSerializer):
             patient = PatientInputSerializer(context=self.context).create(patient_data)
         surgery = Surgery.objects.create(patient=patient, **validated_data)
         surgery.record_lens_changes({}, self.context['request'].user)
+        if surgery.scheduled_at is not None:
+            self.create_pending_lens_order(surgery)
         return surgery
 
     @transaction.atomic
@@ -172,12 +176,27 @@ class SurgeryInputSerializer(serializers.ModelSerializer):
             raise NotFound('Surgery not found.')
         self.validate_execution_state(validated_data, instance)
         self.validate_payment(validated_data, instance)
+        was_scheduled = instance.scheduled_at is not None
         previous = {field: getattr(instance, field) for field in ('lens_ordered', 'lens_verified')}
         if 'patient_id' in validated_data:
             validated_data['patient'] = validated_data.pop('patient_id')
         surgery = super().update(instance, validated_data)
         surgery.record_lens_changes(previous, self.context['request'].user)
+        if not was_scheduled and surgery.scheduled_at is not None:
+            self.create_pending_lens_order(surgery)
         return surgery
+
+    @staticmethod
+    def create_pending_lens_order(surgery):
+        if surgery.lens_orders.filter(deleted_at__isnull=True).exists():
+            return
+        LensOrder.objects.create(
+            patient=surgery.patient,
+            surgery=surgery,
+            eye=surgery.eye,
+            lens_type=LensTypeChoices.LIO,
+            status=StatusChoices.PENDING,
+        )
 
     def to_representation(self, instance):
         return SurgeryOutputSerializer(instance, context=self.context).data
