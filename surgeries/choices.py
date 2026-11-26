@@ -2,15 +2,15 @@ from django.db import models
 
 
 class SurgeryTypeChoices(models.TextChoices):
-    FACO_INSTENT = 'FACO_INSTENT', 'Faco + Instent'
+    FACO_ISTENT = 'FACO_ISTENT', 'Faco + iStent'
     FACO = 'FACO', 'Faco'
     FEPNP = 'FEPNP', 'FEPNP'
     FACO_PRESERFLO = 'FACO_PRESERFLO', 'Faco + Preserflo'
     BLEPHAROPLASTY = 'BLEPHAROPLASTY', 'Blefaroplastia'
     TUMOR = 'TUMOR', 'Tumoración'
-    INSTENT = 'INSTENT', 'Instent'
+    GLAUCOMA_ISTENT = 'GLAUCOMA_ISTENT', 'Glaucoma iStent'
     EPNP = 'EPNP', 'EPNP'
-    PRESERFLO = 'PRESERFLO', 'Preserflo'
+    GLAUCOMA_PRESERFLO = 'GLAUCOMA_PRESERFLO', 'Glaucoma Preserflo'
     ICL = 'ICL', 'ICL'
     PRK = 'PRK', 'PRK'
     LASIK = 'LASIK', 'LASIK'
@@ -40,7 +40,6 @@ class IOLModelChoices(models.TextChoices):
     HOYA_XY1 = 'HOYA_XY1', 'HOYA XY1'
     EYEHANCE_TORICA = 'EYEHANCE_TORICA', 'Eyhance tórica J&J'
     EDOF_BVI_SERENITY = 'EDOF_BVI_SERENITY', 'EDOF BVI Serenity'
-    EDOF_TORICA = 'EDOF_TORICA', 'EDOF tórica'
     OTHER = 'OTHER', 'Otros'
 
 

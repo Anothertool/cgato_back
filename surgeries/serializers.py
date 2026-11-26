@@ -3,11 +3,11 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
 from cash.models import CashEntry
-from orders.choices import LensTypeChoices, StatusChoices
+from orders.choices import LaboratoryChoices, LensTypeChoices, StatusChoices
 from orders.models import LensOrder
 from patients.models import Patient
 from patients.serializers import PatientInputSerializer, PatientOutputSerializer
-from .choices import BudgetStatusChoices
+from .choices import BudgetStatusChoices, EyeChoices
 from .models import Surgery, SurgeryLensCheck
 
 
@@ -190,11 +190,25 @@ class SurgeryInputSerializer(serializers.ModelSerializer):
     def create_pending_lens_order(surgery):
         if surgery.lens_orders.filter(deleted_at__isnull=True).exists():
             return
+        lens_model = surgery.get_iol_model_display().upper()
+        laboratory = ''
+        if any(name in lens_model for name in ('PURE', 'MULTI', 'EYHANCE', 'EYEHANCE')):
+            laboratory = LaboratoryChoices.JOHNSON_JOHNSON
+        elif 'HOYA' in lens_model:
+            laboratory = LaboratoryChoices.HOYA
+        elif 'SERENITY' in lens_model:
+            laboratory = LaboratoryChoices.BVI
+        parameters = f'Potencia: {surgery.iol_power} D' if surgery.iol_power is not None else ''
+        if surgery.iol_model:
+            parameters = '\n'.join(filter(None, (parameters, f'Lente: {surgery.get_iol_model_display()}')))
         LensOrder.objects.create(
             patient=surgery.patient,
             surgery=surgery,
             eye=surgery.eye,
+            laboratory=laboratory,
             lens_type=LensTypeChoices.LIO,
+            right_eye_parameters=parameters if surgery.eye in (EyeChoices.RIGHT, EyeChoices.BOTH) else '',
+            left_eye_parameters=parameters if surgery.eye in (EyeChoices.LEFT, EyeChoices.BOTH) else '',
             status=StatusChoices.PENDING,
         )
 
